@@ -1845,25 +1845,29 @@ class Plotter:
             cbar.set_ticks(ticks)
 
         if is_imperial_layer and 'm' in units.lower():
-            # Convert current tick values from meters to feet
-            current_ticks = cbar.get_ticks()
-            feet_ticks = [tick * 3.28084 for tick in current_ticks]  # meters to feet
+            # Speeds (e.g. wind in "m s-1") also contain an 'm', so tell them
+            # apart from plain meters before picking the conversion
+            is_speed = units.lower().replace(' ', '') in ('ms-1', 'ms⁻¹', 'm/s')
+            if is_speed:
+                factor, units_label = 2.236936, '(mph)'  # m/s to miles per hour
+            else:
+                factor, units_label = 3.28084, '(ft)'  # meters to feet
+            imperial_ticks = [tick * factor for tick in cbar.get_ticks()]
             
             # Create formatted labels
-            feet_labels = []
-            for f_val in feet_ticks:
-                if f_val == 0:
-                    feet_labels.append("0")
-                elif abs(f_val) < 1:
-                    feet_labels.append(f"{f_val:.2f}")
-                elif abs(f_val) < 10:
-                    feet_labels.append(f"{f_val:.1f}")
+            imperial_labels = []
+            for val in imperial_ticks:
+                if val == 0:
+                    imperial_labels.append("0")
+                elif abs(val) < 1:
+                    imperial_labels.append(f"{val:.2f}")
+                elif abs(val) < 10:
+                    imperial_labels.append(f"{val:.1f}")
                 else:
-                    feet_labels.append(f"{f_val:.0f}")
+                    imperial_labels.append(f"{val:.0f}")
             
             # Set the new labels
-            cbar.set_ticklabels(feet_labels)
-            units_label = '(ft)'
+            cbar.set_ticklabels(imperial_labels)
         else:
             # Clean up metric tick labels so whole numbers don't show as "2.0"
             metric_ticks = cbar.get_ticks()
@@ -3084,6 +3088,8 @@ class Plotter:
         if layer_id == 48:
             vbool = True
         if layer_id == 54:
+            vbool = True
+        if layer_id == 64:
             vbool = True
         return vbool
 
